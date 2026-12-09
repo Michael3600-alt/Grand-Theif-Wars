@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>Grand Theft Wars — Open World</title>
+<style>
+:root{color-scheme:dark;--cyan:#65e6ff;--gold:#ffd166}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Inter,system-ui,Arial,sans-serif;color:#fff}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:linear-gradient(135deg,rgba(8,16,24,.88),rgba(15,29,40,.72));border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 30px #0005;backdrop-filter:blur(8px);border-radius:14px}
+#brand{position:absolute;top:16px;left:16px;padding:10px 14px;min-width:210px}
+#brand strong{display:block;font-size:16px;letter-spacing:1.8px}#brand small{color:#9bb0bd;font-size:10px;letter-spacing:2px}
+#stats{position:absolute;top:16px;right:16px;padding:10px 13px;text-align:right;min-width:145px}
+#cash{color:var(--gold);font-weight:800;font-size:20px}#speed{font-size:12px;color:#b8cad4}
+#wanted{color:#ffd166;letter-spacing:3px;font-size:17px;min-height:20px}
+#mission{position:absolute;left:16px;bottom:18px;padding:12px 14px;max-width:min(330px,calc(100vw - 32px))}
+#mission b{color:var(--cyan);font-size:11px;letter-spacing:1.5px}#mission p{margin:5px 0 0;font-size:13px;color:#d5e0e7;line-height:1.4}
+#map{position:absolute;right:16px;bottom:18px;width:138px;height:138px;border-radius:14px;overflow:hidden;border:1px solid #ffffff44;background:#071018cc}
+#map canvas{width:100%;height:100%}
+#hint{position:absolute;top:90px;left:16px;color:#c1d0d9;font-size:11px;text-shadow:0 2px 5px #000}
+#controls{position:fixed;inset:0;pointer-events:none}
+.pad{position:absolute;bottom:22px;display:flex;gap:10px;pointer-events:auto}
+#steer{left:16px}#drive{right:168px}
+.ctrl{width:58px;height:58px;border-radius:50%;border:1px solid #ffffff55;background:#102432cc;color:#fff;font-size:23px;font-weight:700;touch-action:none;user-select:none;box-shadow:0 5px 18px #0006}
+.ctrl:active,.ctrl.on{background:#1e8299}
+#drive .ctrl{width:64px;height:64px}#brake{font-size:17px}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#08131bcc,#08131df2);z-index:5;padding:20px}
+#startCard{width:min(440px,100%);padding:26px;text-align:center}
+#startCard h1{font-size:clamp(27px,7vw,43px);line-height:1.02;margin:8px 0;letter-spacing:1px}
+#startCard h1 span{color:var(--cyan)}#startCard p{color:#b5c7d1;font-size:14px;line-height:1.55}
+#play{border:0;border-radius:12px;background:linear-gradient(90deg,#21a7c2,#5bd8e8);color:#04141b;font-weight:900;letter-spacing:1px;padding:14px 28px;font-size:15px;width:100%;margin-top:10px}
+#startCard .sub{font-size:11px;color:#8095a2;margin-top:13px}
+@media (pointer:fine){#controls{opacity:.82}#drive{right:18px}#steer{left:18px}.ctrl{width:48px;height:48px}#drive .ctrl{width:52px;height:52px}}
+@media(max-width:600px){#brand{top:10px;left:10px;min-width:0;padding:8px 10px}#brand strong{font-size:12px}#brand small{font-size:8px}#stats{top:10px;right:10px;padding:8px 10px;min-width:110px}#cash{font-size:16px}#hint{top:69px;left:10px;font-size:10px}#mission{left:10px;bottom:12px;max-width:calc(100vw - 170px);padding:9px 10px}#mission p{font-size:11px}#map{width:116px;height:116px;right:10px;bottom:12px}#steer{left:10px;bottom:145px}#drive{right:10px;bottom:145px;gap:7px}.ctrl{width:48px;height:48px}#drive .ctrl{width:52px;height:52px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand" class="panel"><strong>GRAND THEFT WARS</strong><small>OPEN CITY • EARLY ACCESS 0.1</small></div>
+ <div id="stats" class="panel"><div id="cash">$5,000</div><div id="speed">0 KM/H</div><div id="wanted">☆☆☆☆☆</div></div>
+ <div id="hint">WASD / ARROWS TO DRIVE · FIND THE GOLD CHECKPOINT</div>
+ <div id="mission" class="panel"><b>MISSION 001 · FIRST DRIVE</b><p id="missionText">Reach the glowing gold marker to earn $750. Keep exploring!</p></div>
+ <div id="map"><canvas id="mini" width="138" height="138"></canvas></div>
+</div>
+<div id="controls">
+ <div id="steer" class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div>
+ <div id="drive" class="pad"><button class="ctrl" data-key="back" id="brake">▼</button><button class="ctrl" data-key="forward">▲</button></div>
+</div>
+<div id="start">
+ <div id="startCard" class="panel">
+  <div style="font-size:12px;letter-spacing:4px;color:#8fa8b6">WELCOME TO THE CITY</div>
+  <h1>GRAND THEFT<br><span>WARS</span></h1>
+  <p>A little open-world driving sandbox. Cruise the streets, explore the city and hit your first checkpoint. Built for iPhone and PC.</p>
+  <button id="play">ENTER THE CITY</button>
+  <div class="sub">PC: WASD / arrow keys · Mobile: on-screen controls<br>Landscape mode recommended on phones</div>
+ </div>
+</div>
+<script>
+window.__threeReady = new Promise((resolve, reject) => {
+  const load = (url, fallback) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.onload = () => resolve(true);
+    s.onerror = () => {
+      s.remove();
+      if (fallback) load(fallback, null);
+      else reject(new Error('Could not load the 3D engine'));
+    };
+    document.head.appendChild(s);
+  };
+  load('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+       'https://unpkg.com/three@0.160.0/build/three.min.js');
+});
+</script>
+<script>
+(async () => {
+ const root=document.getElementById('game');
+ const startOverlay=document.getElementById('start');
+ const playButton=document.getElementById('play');
+ const startMessage=document.querySelector('#startCard p');
+ let started=false;
+ playButton.disabled=true;
+ playButton.textContent='LOADING CITY…';
+ try { await window.__threeReady; } catch (err) {
+   startMessage.textContent='The 3D engine could not load. Check your internet connection, then reload this page in Safari or Chrome.';
+   playButton.textContent='3D ENGINE UNAVAILABLE';
+   playButton.disabled=true;
+   return;
+ }
+ if(!window.THREE){
+   startMessage.textContent='The 3D engine did not start. Please reload this page in Safari or Chrome.';
+   playButton.textContent='3D ENGINE UNAVAILABLE';
+   return;
+ }
+ playButton.disabled=false;
+ playButton.textContent='ENTER THE CITY';
+ playButton.addEventListener('click',()=>{
+   started=true;
+   startOverlay.style.display='none';
+ });
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91b9c5); scene.fog=new THREE.Fog(0x91b9c5,75,260);
+ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+ const renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xd8efff,0x53604c,2.0));
+ const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-45,85,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+ const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const groundMat=mat(0x536d59),roadMat=mat(0x29343b),lineMat=mat(0xe5d9a7),sideMat=mat(0x89918e);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+ const boxGeo=new THREE.BoxGeometry(1,1,1);
+ function cube(x,y,z,sx,sy,sz,material,shadow=true){const o=new THREE.Mesh(boxGeo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o;}
+ // City grid: broad avenues and smaller cross streets.
+ for(let i=-4;i<=4;i++){
+  const p=i*42;
+  cube(p,.0,0,12,.12,520,roadMat,false);
+  cube(0,.005,p,520,.12,12,roadMat,false);
+  for(let k=-5;k<=5;k++){
+   cube(p,.08,k*38, .18,.02,5,lineMat,false);
+   cube(k*38,.08,p,5,.02,.18,lineMat,false);
+  }
+ }
+ // sidewalks alongside the main roads
+ for(let i=-4;i<=4;i++){let p=i*42;cube(p+7,.02,0,2,.18,520,sideMat,false);cube(p-7,.02,0,2,.18,520,sideMat,false);cube(0,.02,p+7,520,.18,2,sideMat,false);cube(0,.02,p-7,520,.18,2,sideMat,false);}
+ // Building blocks, parks, and small details
+ const buildingMats=[0x788a94,0x9a8f83,0x657b88,0xb3a18b,0x66756f,0x8b8797].map(c=>mat(c,.9));
+ const windowMat=mat(0x243c4b,.35,.35);
+ for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
+  if(Math.abs(gx)<=1&&Math.abs(gz)<=1)continue;
+  const cx=gx*42,cz=gz*42;
+  for(let n=0;n<3;n++){
+   const x=cx+(n-1)*10+(Math.random()-.5)*3,z=cz+(Math.random()-.5)*19;
+   const w=7+Math.random()*4,d=7+Math.random()*5,h=10+Math.random()*34;
+   const b=cube(x,h/2,z,w,h,d,buildingMats[Math.floor(Math.random()*buildingMats.length)]);
+   // glass strip on the street-facing side
+   cube(x,z>cz? h*.52:h*.52,z+d/2+.015,w*.72,Math.max(1,h*.55),.035,windowMat,false);
+   if(Math.random()>.55){cube(x,h+.45,z,w*.45,.8,d*.45,mat(0x56656b),false);}
+  }
+ }
+ // Park patch and trees
+ const park=mat(0x3e7957);
+ for(const [x,z] of [[-22,-22],[22,22],[-22,22],[22,-22]]){
+  cube(x,.01,z,13,.08,13,park,false);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   const tx=x+a*4,tz=z+b*4;
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.4,7),mat(0x72533a));trunk.position.set(tx,1.2,tz);trunk.castShadow=true;scene.add(trunk);
+   const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,7),mat(0x34724a));crown.position.set(tx,3,tz);crown.castShadow=true;scene.add(crown);
+  }
+ }
+ // Player vehicle group; forward direction is local -Z.
+ const car=new THREE.Group();scene.add(car);
+ const bodyMat=mat(0x16a6c5,.32,.45),dark=mat(0x17232b,.35,.2),glass=mat(0x173746,.22,.35),rubber=mat(0x101316,.95);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.72,4.1),bodyMat);body.position.y=.85;body.castShadow=true;car.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.78,1.9),glass);cabin.position.set(0,1.52,-.25);cabin.castShadow=true;car.add(cabin);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.9,.18,1.1),bodyMat);hood.position.set(0,1.25,-1.35);car.add(hood);
+ const wheels=[];
+ for(const x of [-1.08,1.08])for(const z of [-1.3,1.3]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,16),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);w.castShadow=true;car.add(w);wheels.push(w);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.3,12),mat(0x9ba9ad,.3,.7));hub.rotation.z=Math.PI/2;hub.position.copy(w.position);car.add(hub);
+ }
+ for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.08),mat(0xe9f3df,.2));lamp.position.set(x,1,-2.08);car.add(lamp);}
+ car.position.set(0,0,0);
+ // Checkpoint ring and beacon
+ const checkpoint=new THREE.Group();scene.add(checkpoint);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(4,.32,10,40),mat(0xffc857,.25,.25));ring.rotation.x=Math.PI/2;ring.position.y=.45;checkpoint.add(ring);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.8,12,16,1,true),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.16,side:THREE.DoubleSide}));beam.position.y=6;checkpoint.add(beam);
+ const marker=new THREE.Mesh(new THREE.ConeGeometry(.7,1.6,12),mat(0xffd166,.25));marker.position.y=12;checkpoint.add(marker);
+ let checkpointIndex=0;const points=[new THREE.Vector3(0,0,-58),new THREE.Vector3(82,0,-42),new THREE.Vector3(84,0,78),new THREE.Vector3(-42,0,84),new THREE.Vector3(-84,0,-42)];
+ function setCheckpoint(){checkpoint.position.copy(points[checkpointIndex%points.length]);}
+ setCheckpoint();
+ let cash=Number(localStorage.getItem('gtw_cash')||5000),speed=0,heading=0,missionDone=false;
+ const cashEl=document.getElementById('cash'),speedEl=document.getElementById('speed'),wantedEl=document.getElementById('wanted'),missionText=document.getElementById('missionText');
+ cashEl.textContent='$'+cash.toLocaleString();
+ const keys={forward:false,back:false,left:false,right:false};
+ function setKey(k,v){keys[k]=v;const b=document.querySelector('[data-key="'+k+'"]');if(b)b.classList.toggle('on',v);}
+ document.querySelectorAll('[data-key]').forEach(b=>{
+  const k=b.dataset.key;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setKey(k,true);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,e=>{setKey(k,false);}));
+ });
+ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')setKey('forward',true);if(k==='s'||k==='arrowdown')setKey('back',true);if(k==='a'||k==='arrowleft')setKey('left',true);if(k==='d'||k==='arrowright')setKey('right',true);});
+ addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')setKey('forward',false);if(k==='s'||k==='arrowdown')setKey('back',false);if(k==='a'||k==='arrowleft')setKey('left',false);if(k==='d'||k==='arrowright')setKey('right',false);});
+ const clock=new THREE.Clock();let wanted=0;
+ function drawMini(){
+  const c=document.getElementById('mini'),ctx=c.getContext('2d'),s=c.width;
+  ctx.clearRect(0,0,s,s);ctx.fillStyle='#17252c';ctx.fillRect(0,0,s,s);
+  ctx.strokeStyle='#65737a';ctx.lineWidth=5;
+  for(let i=-4;i<=4;i++){let p=s/2+i*10;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,s);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(s,p);ctx.stroke();}
+  const px=s/2+car.position.x*1.15,pz=s/2+car.position.z*1.15;
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(s/2+checkpoint.position.x*1.15,s/2+checkpoint.position.z*1.15,4,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.translate(px,pz);ctx.rotate(heading);ctx.fillStyle='#65e6ff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,5);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore();
+ }
+ function update(dt){
+  if(!started)return;
+  const accel=keys.forward?23:0,braking=keys.back?31:0;
+  speed+=accel*dt;speed-=braking*dt;
+  if(!keys.forward&&!keys.back)speed*=Math.pow(.975,dt*60);
+  speed=THREE.MathUtils.clamp(speed,-9,37);
+  const steer=(keys.left?1:0)-(keys.right?1:0);
+  if(Math.abs(speed)>.4)heading+=steer*dt*(1.8*Math.min(1,Math.abs(speed)/9))*(speed>=0?1:-1);
+  car.rotation.y=heading;
+  const forward=new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading));
+  car.position.addScaledVector(forward,speed*dt);
+  // Keep the player inside the playable district.
+  car.position.x=THREE.MathUtils.clamp(car.position.x,-205,205);car.position.z=THREE.MathUtils.clamp(car.position.z,-205,205);
+  wheels.forEach(w=>w.rotation.x+=speed*dt*1.8);
+  const target=new THREE.Vector3(car.position.x+Math.sin(heading)*13,7.5,car.position.z+Math.cos(heading)*13);
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  const look=car.position.clone().add(new THREE.Vector3(-Math.sin(heading)*7,1.7,-Math.cos(heading)*7));
+  camera.lookAt(look);
+  checkpoint.rotation.y+=dt*.65;marker.rotation.y-=dt*.7;
+  if(car.position.distanceTo(checkpoint.position)<6){
+   cash+=750;localStorage.setItem('gtw_cash',cash);cashEl.textContent='$'+cash.toLocaleString();
+   checkpointIndex++;setCheckpoint();missionText.textContent='Checkpoint reached! +$750. Next marker added to your map — keep cruising.';
+  }
+  // simple speed-based wanted stars for playful arcade feedback
+  wanted=Math.abs(speed)>31?1:0;wantedEl.textContent=(wanted?'★':'☆')+'☆☆☆☆';
+  speedEl.textContent=Math.round(Math.abs(speed)*3.6)+' KM/H';
+  drawMini();
+ }
+ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera);}
+ animate();
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));});
+})();
+</script>
+</body>
+</html>
